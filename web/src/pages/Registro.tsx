@@ -92,8 +92,7 @@ export default function Registro() {
     const cant = Number(repCant.replace(',', '.'));
     if (!repArt) { setErrRep('Elija el repuesto.'); return; }
     if (!repCant.trim() || !Number.isFinite(cant) || cant <= 0) { setErrRep('Escriba la cantidad.'); return; }
-    const ya = repuestos.filter(r => r.articulo.id === repArt.id && !r.registrado).reduce((s2, r) => s2 + r.cantidad, 0);
-    if (ya + cant > repArt.existencia) { setErrRep(`Solo hay ${num(repArt.existencia)} en existencia de ${repArt.codigo}.`); return; }
+    // Sin existencia también se registra: el inventario queda en negativo hasta la entrada de ajuste.
     setRepuestos(rs => [...rs, { clave: nuevaClave(), articulo: repArt, cantidad: cant, registrado: false }]);
     setRepArt(null); setRepCant('');
   }
@@ -198,8 +197,6 @@ export default function Registro() {
       const cant = Number(repCant.replace(',', '.'));
       if (!repArt) { setRepAbierto(true); setErrFin('Elija el repuesto de la cantidad escrita, o borre la cantidad.'); return; }
       if (!repCant.trim() || !Number.isFinite(cant) || cant <= 0) { setRepAbierto(true); setErrFin(`Escriba la cantidad usada de ${repArt.codigo} y pulse Agregar.`); return; }
-      const ya = repuestos.filter(r => r.articulo.id === repArt.id && !r.registrado).reduce((s2, r) => s2 + r.cantidad, 0);
-      if (ya + cant > repArt.existencia) { setRepAbierto(true); setErrFin(`Solo hay ${num(repArt.existencia)} en existencia de ${repArt.codigo}.`); return; }
       lista = [...repuestos, { clave: nuevaClave(), articulo: repArt, cantidad: cant, registrado: false }];
       setRepuestos(lista); setRepArt(null); setRepCant('');
     }
@@ -405,7 +402,8 @@ export default function Registro() {
               <div className="bloque-externo">
                 <div className="campo">
                   <span className="campo-etiqueta">REPUESTO</span>
-                  <SelectorArticulo articulos={inventario} elegido={repArt} onElegir={setRepArt} mostrarSinExistencia={false} />
+                  <SelectorArticulo articulos={inventario} elegido={repArt} onElegir={setRepArt} />
+                  {repArt && repArt.existencia <= 0 && <span className="nota aviso-negativo">Sin existencia: se registrará igual y el inventario quedará en negativo hasta que se haga la entrada de ajuste.</span>}
                 </div>
                 <div className="campo">
                   <span className="campo-etiqueta">CANTIDAD</span>
@@ -422,7 +420,8 @@ export default function Registro() {
               <div className="lista">
                 {repuestos.map(r => (
                   <div key={r.clave} className="rep-linea">
-                    <span><b>{num(r.cantidad)}</b> × {r.articulo.codigo} · {r.articulo.descripcion}{r.registrado ? ' ✓' : ''}</span>
+                    <span><b>{num(r.cantidad)}</b> × {r.articulo.codigo} · {r.articulo.descripcion}{r.registrado ? ' ✓' : ''}
+                      {!r.registrado && r.cantidad > r.articulo.existencia && <span className="nota aviso-negativo"> (quedará en negativo)</span>}</span>
                     {!r.registrado && <button type="button" className="btn btn-link" aria-label="Quitar repuesto"
                       onClick={() => setRepuestos(rs => rs.filter(x => x.clave !== r.clave))}>✕</button>}
                   </div>

@@ -73,12 +73,14 @@ export default function Inventario() {
 function Existencias({ articulos, nombre }: { articulos: Articulo[]; nombre: string }) {
   const [buscar, setBuscar] = useState('');
   const [soloCon, setSoloCon] = useState(false);
+  const [soloNeg, setSoloNeg] = useState(false);
   const verPrecios = useVerPrecios();
   const lista = useMemo(() => {
     const t = norm(buscar.trim());
-    return articulos.filter(a => (!soloCon || a.existencia > 0) && (!t || norm(`${a.codigo} ${a.descripcion} ${a.codigo_ax ?? ''} ${a.ubicacion ?? ''}`).includes(t)));
-  }, [articulos, buscar, soloCon]);
+    return articulos.filter(a => (!soloCon || a.existencia > 0) && (!soloNeg || a.existencia < 0) && (!t || norm(`${a.codigo} ${a.descripcion} ${a.codigo_ax ?? ''} ${a.ubicacion ?? ''}`).includes(t)));
+  }, [articulos, buscar, soloCon, soloNeg]);
   const conExist = articulos.filter(a => a.existencia > 0).length;
+  const negativos = articulos.filter(a => a.existencia < 0).length;
   const valor = articulos.reduce((s, a) => s + (a.precio_usd !== null ? a.existencia * a.precio_usd : 0), 0);
   const sinPrecio = articulos.filter(a => a.precio_usd === null).length;
 
@@ -87,12 +89,14 @@ function Existencias({ articulos, nombre }: { articulos: Articulo[]; nombre: str
       <div className="rejilla-kpi">
         <div className="kpi"><span>{articulos.length}</span>Repuestos en catálogo</div>
         <div className="kpi"><span>{conExist}</span>Con existencia</div>
+        {negativos > 0 && <div className="kpi alerta"><span>{negativos}</span>En negativo (falta ajuste)</div>}
         {verPrecios && <div className="kpi"><span>{dinero(valor)}</span>Valor en existencia</div>}
         {verPrecios && <div className={`kpi ${sinPrecio ? 'alerta' : ''}`}><span>{sinPrecio}</span>Sin precio registrado</div>}
       </div>
       <div className="filtros-inv">
         <input value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar código, nombre, AX o ubicación" />
         <label className="check"><input type="checkbox" checked={soloCon} onChange={e => setSoloCon(e.target.checked)} /> Solo con existencia</label>
+        {negativos > 0 && <label className="check"><input type="checkbox" checked={soloNeg} onChange={e => setSoloNeg(e.target.checked)} /> Solo en negativo</label>}
         <button className="btn btn-sec btn-chico" onClick={() => descargarExcel(`inventario_${archivoDe(nombre)}.xlsx`, 'Inventario', [
           { titulo: 'Codigo Articulo', clave: 'codigo', ancho: 14 }, { titulo: '# Parte', clave: 'descripcion', ancho: 42 }, { titulo: 'Codigo AX', clave: 'codigo_ax', ancho: 16 },
           { titulo: 'UBICACION', clave: 'ubicacion' }, { titulo: 'Cantidad', clave: 'existencia', ancho: 10 },
@@ -109,7 +113,7 @@ function Existencias({ articulos, nombre }: { articulos: Articulo[]; nombre: str
                 <span className="item-sub">{a.codigo_ax ? `AX ${a.codigo_ax}` : 'Sin código AX'}{a.ubicacion ? ` · ${a.ubicacion}` : ''}{verPrecios ? ` · ${dinero(a.precio_usd)}` : ''}</span>
                 {a.notas && <span className="item-sub">Nota: {a.notas}</span>}
               </div>
-              <div className={`inv-cant ${a.existencia > 0 ? '' : 'cero'}`}>{num(a.existencia)}</div>
+              <div className={`inv-cant ${a.existencia > 0 ? '' : a.existencia < 0 ? 'negativo' : 'cero'}`}>{num(a.existencia)}</div>
             </div>
           </li>
         ))}

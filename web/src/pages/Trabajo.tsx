@@ -211,7 +211,8 @@ export default function Trabajo() {
               {inventario.length > 0 && (
                 <div className="bloque-externo">
                   <span className="campo-etiqueta">REPUESTO USADO</span>
-                  <SelectorArticulo articulos={inventario} elegido={repArt} onElegir={setRepArt} mostrarSinExistencia={false} />
+                  <SelectorArticulo articulos={inventario} elegido={repArt} onElegir={setRepArt} />
+                  {repArt && repArt.existencia <= 0 && <span className="nota aviso-negativo">Sin existencia: se registrará igual y el inventario quedará en negativo hasta que se haga la entrada de ajuste.</span>}
                   <div className="rep-agregar">
                     <input value={repCant} inputMode="decimal" placeholder="Cantidad" aria-label="Cantidad" onChange={e => setRepCant(e.target.value)} />
                     <button type="button" className="btn btn-pri" disabled={ocupado || !repArt} onClick={registrarRepuesto}>Registrar repuesto</button>
