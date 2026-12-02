@@ -296,3 +296,7 @@ button.volver { background: none; border: none; cursor: pointer; font: inherit; 
 .tabla:has(tbody td.num:nth-child(12)) thead th:nth-child(12),
 .tabla:has(tbody td.num:nth-child(13)) thead th:nth-child(13),
 .tabla:has(tbody td.num:nth-child(14)) thead th:nth-child(14) { text-align: center; }
+
+/* Inventario en negativo (repuestos usados sin existencia, pendientes de ajuste) */
+.inv-cant.negativo { color: var(--error); font-weight: 700; }
+.aviso-negativo { color: var(--error); }
