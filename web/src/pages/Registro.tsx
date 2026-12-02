@@ -139,10 +139,13 @@ export default function Registro() {
           });
           setExtUsado(extListo); setTrabajo(r); return;
         }
-        const ex = await supabase.from('mantenimientos').select('id, folio, inicio_en')
-          .eq('maquina_id', maquina.id).eq('mecanico_id', mec!.id!).eq('estado', 'en_proceso').maybeSingle();
-        if (ex.error) throw ex.error;
-        if (ex.data) { setTrabajo({ ...(ex.data as Trabajo), retomado: true }); return; }
+        // Retomar un trabajo en proceso del mismo mecánico (solo si el código está en la lista de personal).
+        if (mec?.id) {
+          const ex = await supabase.from('mantenimientos').select('id, folio, inicio_en')
+            .eq('maquina_id', maquina.id).eq('mecanico_id', mec.id).eq('estado', 'en_proceso').maybeSingle();
+          if (ex.error) throw ex.error;
+          if (ex.data) { setTrabajo({ ...(ex.data as Trabajo), retomado: true }); return; }
+        }
         const r = await rpc<Trabajo>('iniciar_mantenimiento', {
           p_maquina_id: maquina.id, p_tipo: tipo, p_codigo_mecanico: codMec.trim(), p_qr_leido: qr.trim(), p_idempotency_key: claves.current.inicio,
         });
@@ -334,6 +337,7 @@ export default function Registro() {
                   onLeido={t => { setCodMec(t); verificarMecanico(t, maquina); }} />
               </div>
               {mec?.autorizado && <div className="ok-linea">✓ {mec.nombre}</div>}
+              {mec?.autorizado && mec.mensaje !== 'Empleado encontrado.' && <span className="nota">{mec.mensaje}</span>}
               {errMec && <Aviso tipo="error">{errMec}</Aviso>}
             </>
           )}
