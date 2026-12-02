@@ -30,6 +30,8 @@ const PATRONES: [RegExp, (m: string[]) => string][] = [
   [/^No se pudo subir (.+?): (.+)$/, m => `Could not upload ${m[1]}: ${m[2]}`],
   [/^No existe un empleado con el código (.+?)\.?$/, m => `No employee exists with code ${m[1]}.`],
   [/^No se encontró la máquina (.+) en esta área\.$/, m => `Machine ${m[1]} was not found in this area.`],
+  [/^Repuesto (.+) registrado y descontado del inventario\.$/, m => `Part ${m[1]} recorded and deducted from inventory.`],
+  [/^Escriba la cantidad usada de (.+) y pulse Agregar\.$/, m => `Enter the quantity used of ${m[1]} and press Add.`],
   [/^Solo hay (.+) en existencia de (.+)\.$/, m => `Only ${m[1]} in stock of ${m[2]}.`],
   [/^(Entrada|Salida) registrada: (.+?) de (.+?) \((.*)\)\. Existencia actual: (.+)\.$/, m => `${m[1] === 'Entrada' ? 'Receipt' : 'Issue'} recorded: ${m[2]} of ${m[3]} (${m[4]}). Current stock: ${m[5]}.`],
   [/^Catálogo: (.+)$/, m => `Catalog: ${m[1]}`],

@@ -156,7 +156,8 @@ textarea { resize: vertical; }
 .req { color: var(--pri); margin-left: 2px; }
 .campo-qr { display: flex; flex-wrap: wrap; gap: 8px; }
 .campo-qr input { flex: 1; min-width: 0; min-height: 50px; }
-.campo-qr .lector, .campo-qr .aviso { flex-basis: 100%; }
+.campo-qr .lector, .campo-qr .aviso, .campo-qr .lector-nota { flex-basis: 100%; }
+.lector-nota { display: block; text-align: center; margin-top: 4px; }
 .btn-qr { width: 50px; min-height: 50px; border: 1px solid var(--borde); border-radius: 8px; background: var(--tarjeta); color: var(--texto2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; }
 .btn-qr:disabled { opacity: .45; }
 .solo-lectura { background: var(--sutil); border: 1px solid var(--borde); border-radius: 8px; padding: 12px; min-height: 50px; color: var(--texto2); }
