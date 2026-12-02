@@ -189,6 +189,17 @@ export default function Registro() {
       if (!proveedor.trim() && !extUsado) { setErrFin('Escriba el proveedor del servicio externo.'); return; }
       if (verPrecios && montoTxt && (!Number.isFinite(monto) || monto < 0)) { setErrFin('El costo del servicio externo no es válido.'); return; }
     }
+    // Repuesto elegido pero sin pulsar "Agregar": se incluye solo (antes se perdía y no se descontaba del inventario).
+    let lista = repuestos;
+    if (repArt || repCant.trim()) {
+      const cant = Number(repCant.replace(',', '.'));
+      if (!repArt) { setRepAbierto(true); setErrFin('Elija el repuesto de la cantidad escrita, o borre la cantidad.'); return; }
+      if (!repCant.trim() || !Number.isFinite(cant) || cant <= 0) { setRepAbierto(true); setErrFin(`Escriba la cantidad usada de ${repArt.codigo} y pulse Agregar.`); return; }
+      const ya = repuestos.filter(r => r.articulo.id === repArt.id && !r.registrado).reduce((s2, r) => s2 + r.cantidad, 0);
+      if (ya + cant > repArt.existencia) { setRepAbierto(true); setErrFin(`Solo hay ${num(repArt.existencia)} en existencia de ${repArt.codigo}.`); return; }
+      lista = [...repuestos, { clave: nuevaClave(), articulo: repArt, cantidad: cant, registrado: false }];
+      setRepuestos(lista); setRepArt(null); setRepCant('');
+    }
     setFinalizando(true); setErrFin(null);
     try {
       const c = comentario.trim();
@@ -205,13 +216,13 @@ export default function Registro() {
         f.subida = true;
       }
       // Repuestos usados: cada uno es una salida del inventario ligada a este trabajo.
-      for (const r of repuestos) {
+      for (const r of lista) {
         if (r.registrado) continue;
         await rpc('inv_registrar_salida', { p_articulo_id: r.articulo.id, p_cantidad: r.cantidad, p_codigo_empleado: null, p_maquina_id: null,
           p_mantenimiento_id: trabajo.id, p_observacion: null, p_idempotency_key: r.clave });
         r.registrado = true;
       }
-      if (repuestos.length) { setRepuestos(rs => [...rs]); cargarInventario(); }
+      if (lista.length) { setRepuestos([...lista]); cargarInventario(); }
       if (externo === 'si') {
         await rpc('registrar_servicio_externo', { p_mantenimiento_id: trabajo.id, p_proveedor: proveedor.trim() || extUsado,
           p_costo: verPrecios && montoTxt ? monto : null, p_moneda: verPrecios && montoTxt ? moneda : null });
@@ -383,7 +394,7 @@ export default function Registro() {
           <>
             <button type="button" aria-expanded={repAbierto || repuestos.length > 0}
               className={`btn btn-opcion btn-externo ${repAbierto || repuestos.length > 0 ? 'activo' : ''}`}
-              onClick={() => setRepAbierto(!repAbierto)}>
+              onClick={() => { if (!repAbierto) cargarInventario(); setRepAbierto(!repAbierto); }}>
               <span>REPUESTOS USADOS{repuestos.length ? ` (${repuestos.length})` : ''}</span><span aria-hidden="true">{repAbierto ? '▲' : '▼'}</span>
             </button>
             {repAbierto && (

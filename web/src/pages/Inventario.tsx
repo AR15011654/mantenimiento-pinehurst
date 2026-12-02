@@ -121,7 +121,6 @@ function Existencias({ articulos, nombre }: { articulos: Articulo[]; nombre: str
 // ---------------------------------------------------------------- Entrada / Salida
 function Movimiento({ tipo, articulos, moduloId, onHecho }: { tipo: 'entrada' | 'salida'; articulos: Articulo[]; moduloId: string; onHecho: () => Promise<void> }) {
   const { sesion } = useSesion();
-  const soloPropio = sesion?.usuario?.perfil === 'tecnico' && !sesion?.usuario?.puede_registrar_otros;
   const verPrecios = useVerPrecios();
   const [art, setArt] = useState<Articulo | null>(null);
   const [cantidad, setCantidad] = useState('');
@@ -211,8 +210,9 @@ function Movimiento({ tipo, articulos, moduloId, onHecho }: { tipo: 'entrada' | 
       <div className="campo">
         <span className="campo-etiqueta">CÓDIGO EMPLEADO<span className="req">*</span></span>
         <div className="campo-qr">
-          <input value={codEmp} inputMode="numeric" disabled={soloPropio} placeholder="Escanee el gafete o escriba el código" onChange={e => setCodEmp(e.target.value)} />
-          <LectorQR icono texto="Escanear gafete del empleado" disabled={soloPropio} onLeido={t => setCodEmp(t)} />
+          <input value={codEmp} inputMode="numeric" placeholder="Escanee el gafete o escriba el código" onChange={e => setCodEmp(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }} />
+          <LectorQR icono texto="Escanear gafete del empleado" onLeido={t => setCodEmp(t)} />
         </div>
       </div>
       <div className="campo">

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { duracion, fechaHora, Mantenimiento, mensajeError, nuevaClave, rpc, supabase, TIPOS } from '../lib';
 import { useSesion } from '../sesion';
 import { Aviso, Cargando, Campo, Dato, Insignia, Titulo } from '../ui';
+import { Articulo, cargarArticulos, SelectorArticulo } from '../inventario';
 
 type Evento = { id: number; evento: string; estado_anterior: string | null; estado_nuevo: string | null; motivo: string | null; usuario_id: string | null; creado_en: string };
 type Comentario = { id: string; texto: string; usuario_id: string; creado_en: string };
@@ -52,6 +53,10 @@ export default function Trabajo() {
   const [claveFin, setClaveFin] = useState(nuevaClave);
   const [motivo, setMotivo] = useState('');
   const [ahora, setAhora] = useState(Date.now());
+  const [inventario, setInventario] = useState<Articulo[]>([]);
+  const [repArt, setRepArt] = useState<Articulo | null>(null);
+  const [repCant, setRepCant] = useState('');
+  const [repClave, setRepClave] = useState(nuevaClave);
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -93,6 +98,23 @@ export default function Trabajo() {
     } catch (e) { setError(mensajeError(e)); }
   }, [id]);
   useEffect(() => { cargar(); }, [cargar]);
+
+  // Inventario del módulo del trabajo, para registrar repuestos mientras está en proceso.
+  const moduloTrabajo = t?.estado === 'en_proceso' ? t.modulo_id : null;
+  useEffect(() => {
+    if (!moduloTrabajo) { setInventario([]); return; }
+    cargarArticulos(moduloTrabajo).then(setInventario).catch(() => setInventario([]));
+  }, [moduloTrabajo, reps.length]);
+
+  async function registrarRepuesto() {
+    if (!t) return;
+    const cant = Number(repCant.replace(',', '.'));
+    if (!repArt) { setAviso({ tipo: 'error', texto: 'Elija el repuesto.' }); return; }
+    if (!repCant.trim() || !Number.isFinite(cant) || cant <= 0) { setAviso({ tipo: 'error', texto: 'Escriba la cantidad.' }); return; }
+    const ok = await accion(() => rpc('inv_registrar_salida', { p_articulo_id: repArt.id, p_cantidad: cant, p_codigo_empleado: null, p_maquina_id: null,
+      p_mantenimiento_id: t.id, p_observacion: null, p_idempotency_key: repClave }), `Repuesto ${repArt.codigo} registrado y descontado del inventario.`);
+    if (ok) { setRepArt(null); setRepCant(''); setRepClave(nuevaClave()); }
+  }
 
   const abierto = periodos.some(p => !p.fin_en);
   useEffect(() => {
@@ -186,11 +208,23 @@ export default function Trabajo() {
                 Agregar foto
                 <input type="file" accept="image/*" capture="environment" onChange={e => { subirFoto(e.target.files?.[0]); e.target.value = ''; }} />
               </label>
-              <button className="btn btn-pri btn-gigante" disabled={ocupado || pendientes.length > 0}
+              {inventario.length > 0 && (
+                <div className="bloque-externo">
+                  <span className="campo-etiqueta">REPUESTO USADO</span>
+                  <SelectorArticulo articulos={inventario} elegido={repArt} onElegir={setRepArt} mostrarSinExistencia={false} />
+                  <div className="rep-agregar">
+                    <input value={repCant} inputMode="decimal" placeholder="Cantidad" aria-label="Cantidad" onChange={e => setRepCant(e.target.value)} />
+                    <button type="button" className="btn btn-pri" disabled={ocupado || !repArt} onClick={registrarRepuesto}>Registrar repuesto</button>
+                  </div>
+                  <span className="nota">Se descuenta del inventario al registrarlo y queda ligado a esta máquina y a este trabajo.</span>
+                </div>
+              )}
+              <button className="btn btn-pri btn-gigante" disabled={ocupado || pendientes.length > 0 || (!!repArt && !!repCant.trim())}
                 onClick={() => { if (confirm('¿Finalizar el mantenimiento? El servidor registrará la hora final.')) accion(async () => { await rpc('finalizar_mantenimiento', { p_mantenimiento_id: t.id, p_idempotency_key: claveFin }); setClaveFin(nuevaClave()); }, 'Mantenimiento finalizado y completado.'); }}>
                 Finalizar mantenimiento
               </button>
               {pendientes.length > 0 && <p className="nota">Hay comentarios sin enviar: envíelos antes de finalizar.</p>}
+              {!!repArt && !!repCant.trim() && <p className="nota">Pulse «Registrar repuesto» antes de finalizar.</p>}
             </>
           )}
         </section>
