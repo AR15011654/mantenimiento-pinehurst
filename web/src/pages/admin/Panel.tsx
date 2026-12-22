@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ESTADOS, fechaHora, supabase } from '../../lib';
 import { Titulo } from '../../ui';
+import Sincronizacion from './Sincronizacion';
 
 type Imp = { id: string; tipo: string; archivo: string; hoja: string; creado_en: string; nuevos: number; modificados: number; sin_cambios: number; errores: number; en_revision: number };
 
@@ -47,6 +48,7 @@ export default function Panel() {
         <Link to="/admin/personal?mec=1" className="kpi"><span>{c.mec ?? '…'}</span>Mecánicos habilitados</Link>
         <Link to="/admin/usuarios" className="kpi"><span>{c.usu ?? '…'}</span>Usuarios activos</Link>
       </div>
+      <Sincronizacion />
       <section className="tarjeta">
         <h2>Trabajos abiertos por módulo</h2>
         <div className="tabla-scroll"><table className="tabla">
