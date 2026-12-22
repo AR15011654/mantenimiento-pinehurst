@@ -18,6 +18,8 @@ const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 // Frases con datos variables (los grupos se traducen de nuevo si son texto conocido).
 const PATRONES: [RegExp, (m: string[]) => string][] = [
+  [/^Habría (\d+) bajas y el máximo permitido es (\d+)\.$/, m => `There would be ${m[1]} retirements and the maximum allowed is ${m[2]}.`],
+  [/^Llegaron (\d+) máquinas y hay (\d+) vinculadas\.$/, m => `${m[1]} machines arrived and ${m[2]} are linked.`],
   [/^(.*) Nada se perdió: presione de nuevo "Finalizar mantenimiento"\.$/, m => `${tr(m[1])} Nothing was lost: press "Finish maintenance" again.`],
   [/^✓ (.+) · Servicio externo$/, m => `✓ ${m[1]} · External service`],
   [/^(.+) \(mecánico externo\)$/, m => `${m[1]} (external mechanic)`],
